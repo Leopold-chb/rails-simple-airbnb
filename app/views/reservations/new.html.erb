@@ -1,0 +1,151 @@
+<div class="container mt-4 mb-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-body p-4">
+          <div class="mb-4">
+            <%= link_to flat_path(@flat), class: "btn btn-outline-secondary" do %>
+              <i class="fas fa-arrow-left me-2"></i>Retour à l'appartement
+            <% end %>
+          </div>
+
+          <h1 class="mb-4">
+            <i class="fas fa-calendar-check text-primary me-2"></i>Réserver cet appartement
+          </h1>
+
+          <div class="card bg-light mb-4">
+            <div class="card-body">
+              <h5 class="card-title"><%= @flat.name %></h5>
+              <p class="text-muted mb-2">
+                <i class="fas fa-map-marker-alt text-danger me-2"></i><%= @flat.address %>
+              </p>
+              <p class="mb-0">
+                <i class="fas fa-euro-sign text-primary me-2"></i><strong><%= @flat.price_per_night %>€</strong> par nuit
+                <span class="ms-3">
+                  <i class="fas fa-users text-primary me-2"></i>Capacité : <strong><%= @flat.number_of_guests %></strong> personnes
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <%= simple_form_for [@flat, @reservation], html: { class: "needs-validation" } do |f| %>
+            <% if @reservation.errors.any? %>
+              <div class="alert alert-danger">
+                <h5><i class="fas fa-exclamation-triangle me-2"></i>Erreurs :</h5>
+                <ul class="mb-0">
+                  <% @reservation.errors.full_messages.each do |message| %>
+                    <li><%= message %></li>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+
+            <div class="row">
+              <div class="col-md-6">
+                <%= f.input :start_date,
+                    label: "Date d'arrivée",
+                    as: :date,
+                    html5: true,
+                    input_html: {
+                      class: "form-control-lg",
+                      min: Date.today.to_s
+                    } %>
+              </div>
+              <div class="col-md-6">
+                <%= f.input :end_date,
+                    label: "Date de départ",
+                    as: :date,
+                    html5: true,
+                    input_html: {
+                      class: "form-control-lg",
+                      min: Date.today.to_s
+                    } %>
+              </div>
+            </div>
+
+            <%= f.input :number_of_guests,
+                label: "Nombre de personnes",
+                input_html: {
+                  class: "form-control-lg",
+                  min: 1,
+                  max: @flat.number_of_guests
+                },
+                hint: "Maximum #{@flat.number_of_guests} personnes" %>
+
+            <hr class="my-4">
+
+            <h5 class="mb-3">Informations du client</h5>
+
+            <div class="row">
+              <div class="col-md-6">
+                <%= f.input :guest_name,
+                    label: "Nom complet",
+                    placeholder: "Jean Dupont",
+                    input_html: { class: "form-control-lg" } %>
+              </div>
+              <div class="col-md-6">
+                <%= f.input :guest_email,
+                    label: "Email",
+                    placeholder: "jean.dupont@example.com",
+                    input_html: { class: "form-control-lg" } %>
+              </div>
+            </div>
+
+            <div id="reservation-summary" class="card bg-primary text-white mt-4" style="display: none;">
+              <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-calculator me-2"></i>Résumé de la réservation</h5>
+                <div class="row">
+                  <div class="col-md-6">
+                    <p class="mb-1"><strong>Durée :</strong> <span id="duration">-</span> nuit(s)</p>
+                    <p class="mb-1"><strong>Prix par nuit :</strong> <%= @flat.price_per_night %>€</p>
+                  </div>
+                  <div class="col-md-6">
+                    <p class="mb-0"><strong class="fs-4">Total : <span id="total-price">-</span>€</strong></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-top">
+              <%= f.button :submit, "Réserver maintenant", class: "btn btn-primary btn-lg px-5 w-100" do %>
+                <i class="fas fa-check me-2"></i>Confirmer la réservation
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const startDateInput = document.querySelector('#reservation_start_date');
+    const endDateInput = document.querySelector('#reservation_end_date');
+    const summaryCard = document.getElementById('reservation-summary');
+    const pricePerNight = <%= @flat.price_per_night %>;
+
+    function calculateTotal() {
+      if (startDateInput.value && endDateInput.value) {
+        const start = new Date(startDateInput.value);
+        const end = new Date(endDateInput.value);
+        if (end > start) {
+          const diffTime = Math.abs(end - start);
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          const total = diffDays * pricePerNight;
+
+          document.getElementById('duration').textContent = diffDays;
+          document.getElementById('total-price').textContent = total;
+          summaryCard.style.display = 'block';
+        } else {
+          summaryCard.style.display = 'none';
+        }
+      } else {
+        summaryCard.style.display = 'none';
+      }
+    }
+
+    startDateInput.addEventListener('change', calculateTotal);
+    endDateInput.addEventListener('change', calculateTotal);
+  });
+</script>

@@ -8,9 +8,475 @@
 
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-4Q6Gf2aSP4eDXB8Miphtr37CMZZQ5oXLH2yaXMJ2w8e2ZtHTl7GptT4jmndRuHDT" crossorigin="anonymous">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.1.2/css/all.css">
+
+    <!-- D3.js pour le diagramme de Voronoi -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
   </head>
 
   <body>
+    <!-- Diagramme de Voronoi interactif en arrière-plan -->
+    <svg id="voronoi-canvas" class="voronoi-background"></svg>
+
+    <nav class="navbar navbar-expand-lg navbar-light mb-0">
+      <div class="container">
+        <%= link_to root_path, class: "navbar-brand" do %>
+          <i class="fas fa-home me-2"></i>Simple Airbnb
+        <% end %>
+        <div class="navbar-nav ms-auto">
+          <%= link_to flats_path, class: "nav-link" do %>
+            <i class="fas fa-list me-1"></i>Tous les appartements
+          <% end %>
+          <%= link_to new_flat_path, class: "nav-link" do %>
+            <i class="fas fa-plus me-1"></i>Ajouter un appartement
+          <% end %>
+        </div>
+      </div>
+    </nav>
+
+    <% if notice %>
+      <div class="container mt-3">
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+          <i class="fas fa-check-circle me-2"></i><%= notice %>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      </div>
+    <% end %>
+
+    <% if alert %>
+      <div class="container mt-3">
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+          <i class="fas fa-exclamation-triangle me-2"></i><%= alert %>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      </div>
+    <% end %>
+
     <%= yield %>
+
+    <!-- Footer -->
+    <footer class="mt-5 py-5" style="background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%); color: white; border-top: 1px solid rgba(255,255,255,0.1);">
+      <div class="container">
+        <div class="row">
+          <div class="col-md-4 mb-4">
+            <h5 class="fw-bold mb-3">
+              <i class="fas fa-home me-2"></i>Simple Airbnb
+            </h5>
+            <p class="text-muted">Trouvez votre logement idéal parmi nos appartements exceptionnels à travers le monde.</p>
+          </div>
+          <div class="col-md-4 mb-4">
+            <h5 class="fw-bold mb-3">Liens rapides</h5>
+            <ul class="list-unstyled">
+              <li class="mb-2">
+                <%= link_to flats_path, class: "text-muted text-decoration-none", style: "transition: all 0.3s;" do %>
+                  <i class="fas fa-arrow-right me-2"></i>Tous les appartements
+                <% end %>
+              </li>
+              <li class="mb-2">
+                <%= link_to new_flat_path, class: "text-muted text-decoration-none", style: "transition: all 0.3s;" do %>
+                  <i class="fas fa-arrow-right me-2"></i>Ajouter un appartement
+                <% end %>
+              </li>
+            </ul>
+          </div>
+          <div class="col-md-4 mb-4">
+            <h5 class="fw-bold mb-3">Contact</h5>
+            <p class="text-muted mb-2">
+              <i class="fas fa-envelope me-2"></i>contact@simpleairbnb.com
+            </p>
+            <div class="d-flex gap-3 mt-3">
+              <a href="#" class="text-white" style="font-size: 1.5rem; transition: transform 0.3s;">
+                <i class="fab fa-facebook"></i>
+              </a>
+              <a href="#" class="text-white" style="font-size: 1.5rem; transition: transform 0.3s;">
+                <i class="fab fa-twitter"></i>
+              </a>
+              <a href="#" class="text-white" style="font-size: 1.5rem; transition: transform 0.3s;">
+                <i class="fab fa-instagram"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+        <hr class="my-4" style="border-color: rgba(255,255,255,0.1);">
+        <div class="text-center text-muted">
+          <p class="mb-0">&copy; <%= Date.current.year %> Simple Airbnb. Tous droits réservés.</p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+
+    <!-- Diagramme de Voronoi interactif -->
+    <script>
+      (function() {
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        const svg = d3.select("#voronoi-canvas");
+
+        svg.attr("width", width)
+           .attr("height", height)
+           .on("mousemove touchmove", moved);
+
+        // Générer des sites aléatoires
+        const numSites = 40;
+        let sites = d3.range(numSites).map(function() {
+          return [Math.random() * width, Math.random() * height];
+        });
+
+        function getVoronoi() {
+          return d3.Delaunay.from(sites).voronoi([0, 0, width, height]);
+        }
+
+        // Ajuster la taille lors du redimensionnement
+        window.addEventListener('resize', function() {
+          width = window.innerWidth;
+          height = window.innerHeight;
+          svg.attr("width", width).attr("height", height);
+          redraw();
+        });
+
+        // Créer les polygones
+        let polygon = svg.append("g")
+            .attr("class", "voronoi-polygons")
+          .selectAll("path")
+          .data(sites.map((d, i) => getVoronoi().renderCell(i)))
+          .enter().append("path")
+            .attr("d", function(d) { return d; })
+            .attr("class", function(d, i) { return i === 0 ? "voronoi-polygons active" : "voronoi-polygons"; });
+
+        // Créer les liens (triangulation de Delaunay)
+        function getLinks() {
+          const delaunay = d3.Delaunay.from(sites);
+          const links = [];
+          const seen = new Set();
+
+          // Parcourir les triangles pour extraire les arêtes
+          for (let i = 0; i < delaunay.triangles.length; i += 3) {
+            const a = delaunay.triangles[i];
+            const b = delaunay.triangles[i + 1];
+            const c = delaunay.triangles[i + 2];
+
+            // Créer les 3 arêtes du triangle
+            [[a, b], [b, c], [c, a]].forEach(([p1, p2]) => {
+              const key = p1 < p2 ? `${p1}-${p2}` : `${p2}-${p1}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                links.push([sites[p1], sites[p2]]);
+              }
+            });
+          }
+          return links;
+        }
+
+        let link = svg.append("g")
+            .attr("class", "voronoi-links")
+          .selectAll("line")
+          .data(getLinks())
+          .enter().append("line")
+            .attr("x1", function(d) { return d[0][0]; })
+            .attr("y1", function(d) { return d[0][1]; })
+            .attr("x2", function(d) { return d[1][0]; })
+            .attr("y2", function(d) { return d[1][1]; });
+
+        // Créer les sites (points)
+        let site = svg.append("g")
+            .attr("class", "voronoi-sites")
+          .selectAll("circle")
+          .data(sites)
+          .enter().append("circle")
+            .attr("r", function(d, i) { return i === 0 ? 4 : 2.5; })
+            .attr("cx", function(d) { return d[0]; })
+            .attr("cy", function(d) { return d[1]; })
+            .attr("class", function(d, i) { return i === 0 ? "voronoi-sites active" : "voronoi-sites"; });
+
+        function moved(event) {
+          const [x, y] = d3.pointer(event);
+          sites[0] = [x, y];
+          redraw();
+        }
+
+        function redraw() {
+          const newVoronoi = getVoronoi();
+          const polygonData = sites.map((d, i) => newVoronoi.renderCell(i));
+
+          // Mettre à jour les polygones
+          polygon = polygon.data(polygonData);
+          polygon.enter().append("path")
+            .merge(polygon)
+            .attr("d", function(d) { return d; })
+            .attr("class", function(d, i) {
+              return i === 0 ? "voronoi-polygons active" : "voronoi-polygons";
+            });
+          polygon.exit().remove();
+
+          // Mettre à jour les liens
+          const links = getLinks();
+          link = link.data(links);
+          link.enter().append("line")
+            .merge(link)
+            .attr("x1", function(d) { return d[0][0]; })
+            .attr("y1", function(d) { return d[0][1]; })
+            .attr("x2", function(d) { return d[1][0]; })
+            .attr("y2", function(d) { return d[1][1]; });
+          link.exit().remove();
+
+          // Mettre à jour les sites
+          site = site.data(sites);
+          site.enter().append("circle")
+            .merge(site)
+            .attr("cx", function(d) { return d[0]; })
+            .attr("cy", function(d) { return d[1]; })
+            .attr("r", function(d, i) { return i === 0 ? 4 : 2.5; })
+            .attr("class", function(d, i) {
+              return i === 0 ? "voronoi-sites active" : "voronoi-sites";
+            });
+          site.exit().remove();
+        }
+
+        // Animation initiale
+        setTimeout(() => {
+          sites.forEach((site, i) => {
+            if (i > 0) {
+              setTimeout(() => {
+                site[0] = Math.random() * width;
+                site[1] = Math.random() * height;
+                redraw();
+              }, i * 50);
+            }
+          });
+        }, 100);
+      })();
+    </script>
+
+    <style>
+      footer a:hover {
+        transform: translateY(-3px);
+        color: white !important;
+      }
+      footer .fab:hover {
+        transform: scale(1.2);
+      }
+    </style>
+
+    <!-- Animation de vague au mouvement de la souris - Version ultra fluide -->
+    <script>
+      (function() {
+        let lastWaveTime = 0;
+        const waveDelay = 30; // Délai réduit pour plus de fluidité
+        let mouseX = 0;
+        let mouseY = 0;
+        let trailElements = [];
+        let animationFrameId = null;
+        let lastFrameTime = 0;
+
+        // Utiliser requestAnimationFrame pour une animation ultra fluide
+        function animate() {
+          animationFrameId = requestAnimationFrame(animate);
+
+          const now = performance.now();
+          const deltaTime = now - lastFrameTime;
+
+          // Mettre à jour la position pour l'effet de fond de manière fluide
+          document.documentElement.style.setProperty('--mouse-x', mouseX + 'px');
+          document.documentElement.style.setProperty('--mouse-y', mouseY + 'px');
+
+          lastFrameTime = now;
+        }
+
+        // Démarrer l'animation
+        animate();
+
+        // Suivre la position de la souris avec throttling optimisé
+        let rafScheduled = false;
+        document.addEventListener('mousemove', function(e) {
+          mouseX = e.clientX;
+          mouseY = e.clientY;
+
+          // Créer une vague plus fréquemment pour plus de fluidité
+          const now = performance.now();
+          if (now - lastWaveTime > waveDelay) {
+            createWave(mouseX, mouseY);
+            lastWaveTime = now;
+          }
+
+          // Créer une traînée à chaque mouvement (mais limitée)
+          if (!rafScheduled) {
+            rafScheduled = true;
+            requestAnimationFrame(() => {
+              createTrail(mouseX, mouseY);
+              rafScheduled = false;
+            });
+          }
+        });
+
+        // Créer une vague réaliste
+        function createWave(x, y) {
+          const wave = document.createElement('div');
+          wave.className = 'mouse-wave';
+          wave.style.left = x + 'px';
+          wave.style.top = y + 'px';
+
+          // Variation aléatoire pour rendre plus réaliste
+          const sizeVariation = 0.9 + Math.random() * 0.2;
+          const opacityVariation = 0.5 + Math.random() * 0.3;
+          const blurVariation = 0.5 + Math.random() * 1;
+
+          // Couleur noire avec variations d'intensité
+          const blackIntensity = 0.4 + Math.random() * 0.3;
+
+          wave.style.setProperty('--wave-size', sizeVariation);
+          wave.style.setProperty('--wave-opacity', opacityVariation);
+          wave.style.filter = `blur(${blurVariation}px)`;
+
+          // Créer des couches pour un effet plus réaliste
+          const waveStyle = document.createElement('style');
+          waveStyle.textContent = `
+            .mouse-wave[data-wave-id="${Date.now()}"]::before {
+              background: radial-gradient(circle,
+                rgba(0, 0, 0, ${blackIntensity}) 0%,
+                rgba(0, 0, 0, ${blackIntensity * 0.7}) 30%,
+                rgba(0, 0, 0, ${blackIntensity * 0.4}) 50%,
+                rgba(0, 0, 0, ${blackIntensity * 0.2}) 70%,
+                transparent 100%);
+            }
+            .mouse-wave[data-wave-id="${Date.now()}"]::after {
+              background: radial-gradient(circle,
+                rgba(0, 0, 0, ${blackIntensity * 1.2}) 0%,
+                rgba(0, 0, 0, ${blackIntensity * 0.8}) 40%,
+                transparent 70%);
+            }
+          `;
+          document.head.appendChild(waveStyle);
+          wave.setAttribute('data-wave-id', Date.now());
+
+          document.body.appendChild(wave);
+
+          // Supprimer après l'animation (durée réduite pour plus de fluidité)
+          setTimeout(() => {
+            if (wave.parentNode) {
+              wave.parentNode.removeChild(wave);
+            }
+            if (waveStyle.parentNode) {
+              waveStyle.parentNode.removeChild(waveStyle);
+            }
+          }, 1000);
+        }
+
+        // Créer une traînée subtile réaliste - version fluide
+        function createTrail(x, y) {
+          // Limiter le nombre d'éléments de traînée pour performance
+          if (trailElements.length > 6) {
+            const oldTrail = trailElements.shift();
+            if (oldTrail && oldTrail.parentNode) {
+              oldTrail.parentNode.removeChild(oldTrail);
+            }
+          }
+
+          const trail = document.createElement('div');
+          trail.className = 'mouse-wave-trail';
+          trail.style.left = x + 'px';
+          trail.style.top = y + 'px';
+
+          // Couleur noire avec variation d'intensité
+          const blackOpacity = 0.4 + Math.random() * 0.2;
+          trail.style.background = `radial-gradient(circle, rgba(0, 0, 0, ${blackOpacity}) 0%, transparent 70%)`;
+
+          // Variation de taille pour plus de réalisme
+          const size = 5 + Math.random() * 3;
+          trail.style.width = size + 'px';
+          trail.style.height = size + 'px';
+
+          document.body.appendChild(trail);
+          trailElements.push(trail);
+
+          // Supprimer après l'animation (durée réduite pour plus de fluidité)
+          setTimeout(() => {
+            if (trail.parentNode) {
+              trail.parentNode.removeChild(trail);
+            }
+            const index = trailElements.indexOf(trail);
+            if (index > -1) {
+              trailElements.splice(index, 1);
+            }
+          }, 600);
+        }
+
+        // Effet supplémentaire : vague au clic
+        document.addEventListener('click', function(e) {
+          createClickWave(e.clientX, e.clientY);
+        });
+
+        function createClickWave(x, y) {
+          // Créer plusieurs vagues concentriques réalistes au clic
+          for (let i = 0; i < 4; i++) {
+            setTimeout(() => {
+              const wave = document.createElement('div');
+              wave.className = 'mouse-wave';
+              wave.style.left = x + 'px';
+              wave.style.top = y + 'px';
+
+              // Intensité noire décroissante pour chaque vague
+              const blackIntensity = 0.7 - i * 0.15;
+              const blurAmount = 1 + i * 0.5;
+
+              wave.style.filter = `blur(${blurAmount}px)`;
+              wave.style.animationDuration = (0.9 + i * 0.2) + 's';
+
+              // Style pour les couches de la vague
+              const waveId = Date.now() + i;
+              const waveStyle = document.createElement('style');
+              waveStyle.textContent = `
+                .mouse-wave[data-click-wave-id="${waveId}"]::before {
+                  background: radial-gradient(circle,
+                    rgba(0, 0, 0, ${blackIntensity}) 0%,
+                    rgba(0, 0, 0, ${blackIntensity * 0.7}) 30%,
+                    rgba(0, 0, 0, ${blackIntensity * 0.4}) 50%,
+                    rgba(0, 0, 0, ${blackIntensity * 0.2}) 70%,
+                    transparent 100%);
+                }
+                .mouse-wave[data-click-wave-id="${waveId}"]::after {
+                  background: radial-gradient(circle,
+                    rgba(0, 0, 0, ${blackIntensity * 1.2}) 0%,
+                    rgba(0, 0, 0, ${blackIntensity * 0.8}) 40%,
+                    transparent 70%);
+                }
+              `;
+              document.head.appendChild(waveStyle);
+              wave.setAttribute('data-click-wave-id', waveId);
+
+              document.body.appendChild(wave);
+
+              setTimeout(() => {
+                if (wave.parentNode) {
+                  wave.parentNode.removeChild(wave);
+                }
+                if (waveStyle.parentNode) {
+                  waveStyle.parentNode.removeChild(waveStyle);
+                }
+              }, (0.9 + i * 0.2) * 1000);
+            }, i * 60);
+          }
+        }
+
+        // Nettoyer les éléments orphelins périodiquement
+        setInterval(() => {
+          const waves = document.querySelectorAll('.mouse-wave, .mouse-wave-trail');
+          waves.forEach(wave => {
+            if (!wave.parentNode ||
+                (wave.offsetWidth === 0 && wave.offsetHeight === 0)) {
+              if (wave.parentNode) {
+                wave.parentNode.removeChild(wave);
+              }
+            }
+          });
+        }, 2000);
+      })();
+    </script>
   </body>
 </html>

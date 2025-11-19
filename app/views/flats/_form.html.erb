@@ -1,0 +1,47 @@
+<%= simple_form_for @flat, html: { class: "needs-validation" } do |f| %>
+  <%= f.input :name,
+      label: "Nom de l'appartement",
+      placeholder: "Ex: Light & Spacious Garden Flat London",
+      input_html: { class: "form-control-lg" } %>
+
+  <%= f.input :address,
+      label: "Adresse complète",
+      placeholder: "Ex: 10 Clifton Gardens London W9 1DT",
+      input_html: { class: "form-control-lg" } %>
+
+  <%= f.input :description,
+      label: "Description",
+      as: :text,
+      placeholder: "Décrivez votre appartement...",
+      input_html: { rows: 6, class: "form-control" } %>
+
+  <div class="row">
+    <div class="col-md-6">
+      <%= f.input :price_per_night,
+          label: "Prix par nuit (€)",
+          placeholder: "75",
+          input_html: { class: "form-control-lg" } %>
+    </div>
+    <div class="col-md-6">
+      <%= f.input :number_of_guests,
+          label: "Nombre de personnes",
+          placeholder: "3",
+          input_html: { class: "form-control-lg" } %>
+    </div>
+  </div>
+
+  <%= f.input :picture_url,
+      label: "URL de l'image",
+      placeholder: "https://images.unsplash.com/photo-...",
+      hint: "Vous pouvez utiliser des images depuis Unsplash.com",
+      input_html: { class: "form-control-lg" } %>
+
+  <div class="mt-4 pt-3 border-top">
+    <%= f.button :submit, class: "btn btn-primary btn-lg px-5" do %>
+      <i class="fas fa-save me-2"></i>Enregistrer
+    <% end %>
+    <%= link_to flats_path, class: "btn btn-outline-secondary btn-lg ms-2" do %>
+      <i class="fas fa-times me-2"></i>Annuler
+    <% end %>
+  </div>
+<% end %>
